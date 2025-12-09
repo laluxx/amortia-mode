@@ -56,7 +56,7 @@
 ;;; Syntax highlighting
 
 (defconst amortia-keywords
-  '("defn" "error")
+  '("defn" "error" "display" "halt" "map" "when")
   "Amortia language keywords.")
 
 (defun amortia--in-docstring-p ()
@@ -104,6 +104,10 @@ A docstring is a string that is the first thing after an opening brace."
     `(
       ;; Keywords
       (,keywords-regexp . font-lock-keyword-face)
+
+      ;; Lambda operator (separate from keywords since it's a single character)
+      ("\\\\" . font-lock-keyword-face)  ; <-- Add this line
+      
       
       ;; Function definition names
       (,(rx "defn" (+ space) (group (+ (or (syntax word) (char "_")))))
@@ -245,9 +249,11 @@ Closing brace: 0 spaces"
 ;;; Compilation
 
 (defun amortia--find-compiler ()
-  "Find the Amortia compiler in the current project or use the configured path."
-  (or (when-let ((project-root (locate-dominating-file default-directory "amortia")))
-        (expand-file-name "amortia" project-root))
+  "Find the Amortia compiler executable.
+First check if amortia-compiler-path is set to an actual executable,
+otherwise just return the configured path and let call-process handle the error."
+  (or (when (executable-find amortia-compiler-path)
+        amortia-compiler-path)
       amortia-compiler-path))
 
 (defun amortia-compile-buffer ()
